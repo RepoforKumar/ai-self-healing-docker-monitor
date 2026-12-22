@@ -115,3 +115,21 @@ The checked-in workflow is a **sanitized template**. Before importing it:
 ## Limitations
 
 This is a **learning lab**, not a production-ready self-healing platform or a security certification. Review the scripts, SQL, workflow and AWS security configuration before adapting it to real workloads. The automatic recovery branch is experimental and must remain disabled until the full authorization, verification, lock-release and failure-handling paths are tested.
+
+## Step-by-step working method
+
+The full rebuild procedure is maintained in [docs/project-working-guide.md](docs/project-working-guide.md). Use this condensed sequence as the project checklist:
+
+1. Prepare an Amazon Linux EC2 host, install Docker Engine and the Compose plugin, and create the private deployment directory.
+2. Create a protected `.env` file with newly generated PostgreSQL and n8n encryption secrets. Recreate the Compose deployment from the working guide; keep n8n bound to loopback.
+3. Start PostgreSQL and n8n, confirm both containers are healthy, and access the n8n UI through an SSH local-forward tunnel.
+4. Install and test the root-owned restricted SSH gateway and read-only monitor helper. Confirm only the allowlisted `demo-app` status/log actions work; arbitrary commands and other container names must be rejected.
+5. Apply `database/schema.sql` and `database/try_start_recovery.sql`; verify the incident tables and guarded recovery function exist.
+6. Configure the workstation's Ollama model and secured reverse SSH tunnel. Confirm the n8n container can reach the Ollama API without exposing it publicly.
+7. Configure the approved Confluence runbook and create fresh SSH, Confluence and SMTP credentials inside n8n. Import the sanitized workflow JSON, update environment-specific values, inspect every node and keep the workflow inactive during setup.
+8. Test evidence collection, runbook validation, advisory AI output, deterministic policy gates, incident idempotency, locks and escalation using safe negative tests first.
+9. Treat the restart branch as experimental. A successful authorized automatic recovery has not been demonstrated end-to-end; do not enable it for production or bypass its database/authorization gates to force a test.
+10. Back up workflow/data before teardown. Stop the Compose stack with `docker compose down`; do not use `docker compose down -v` unless intentionally deleting persistent n8n and PostgreSQL data.
+
+The complete guide includes exact host setup commands, sample Compose configuration, restricted SSH setup, SQL verification, Ollama tunnelling, workflow import, operational checks and EC2 cleanup.
+
